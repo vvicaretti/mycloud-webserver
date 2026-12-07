@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Shown on the app page inside the My Cloud dashboard; embeds the settings page. -->
+<desc>
+  <en-US><![CDATA[<p style="max-width:820px">Static web server (Caddy) for My Cloud OS5. Serves any folder on the NAS as a website on a configurable port. Manage the site root, port and server status below.</p>
+<div id="ws-embed"></div>
+<script>
+/* The dashboard inserts this description with jQuery.html(), so scripts run. */
+(function () {
+  if (!window.jQuery) return;
+  var embed = document.getElementById('ws-embed');
+  if (!embed) return;
+  jQuery(embed).load('/apps/webserver/index.php');
+})();
+</script>]]></en-US>
+  <de-DE><![CDATA[<p style="max-width:820px">Statischer Webserver (Caddy) für My Cloud OS5. Dient jeden Ordner der NAS als Website auf einem konfigurierbaren Port.</p>
+<div id="ws-embed"></div>
+<script>
+(function () {
+  if (!window.jQuery) return;
+  var embed = document.getElementById('ws-embed');
+  if (!embed) return;
+  jQuery(embed).load('/apps/webserver/index.php');
+})();
+</script>]]></de-DE>
+  <nl-NL><![CDATA[<p style="max-width:820px">Statische webserver (Caddy) voor My Cloud OS5. Serveert elke map op de NAS als website op een instelbare poort.</p>
+<div id="ws-embed"></div>
+<script>
+(function () {
+  if (!window.jQuery) return;
+  var embed = document.getElementById('ws-embed');
+  if (!embed) return;
+  jQuery(embed).load('/apps/webserver/index.php');
+})();
+</script>]]></nl-NL>
+</desc>

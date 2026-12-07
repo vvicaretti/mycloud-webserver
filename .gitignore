@@ -1,0 +1,10 @@
+# build artifacts
+*.bin
+*.bin.sha256
+
+# third-party packer binary (fetched by build.sh)
+mksapkg-OS5
+
+# generated package metadata
+webserver/apkg.xml
+webserver/apkg.sign

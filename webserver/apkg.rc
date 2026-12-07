@@ -1,0 +1,19 @@
+Package:            webserver
+Version:            1.0.0
+Packager:           Vincenzo
+Email:
+Homepage:           https://caddyserver.com
+Description:        Static web server (Caddy) for My Cloud OS5. Serves any folder on the NAS as a website on a configurable port, managed from a settings page in the dashboard.
+AddonShowName:      Web Server
+Icon:               webserver.png
+AddonIndexPage:     index.php
+AddonUsedPort:      8080
+InstDepend:
+InstConflict:
+StartDepend:
+StartConflict:
+CenterType:         1
+UserControl:        0
+MinFWVer:
+MaxFWVer:
+IndividualFlag:     0
