@@ -43,7 +43,7 @@ start_server() {
 
     cat > "$INST_PATH/var/Caddyfile" <<EOF
 :$LISTEN_PORT {
-	root * $SITE_ROOT
+	root * "$SITE_ROOT"
 	file_server
 	log {
 		output file $INST_PATH/var/access.log

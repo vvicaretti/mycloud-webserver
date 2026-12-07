@@ -5,8 +5,10 @@
  * Runs under the My Cloud web server (Apache + php-fpm, as root). Apache only
  * serves /apps/* to a browser logged in to the My Cloud dashboard, so this
  * script relies on that gate. On top of that: mutating actions must be POST
- * requests carrying the X-Requested-With header (blocks cross-site forms),
- * and every value handed to the shell is validated and escaped.
+ * requests carrying the X-Requested-With header whose Origin or Referer
+ * matches the dashboard host (X-Requested-With is also sent by cross-origin
+ * XHR, so same-origin is the real CSRF boundary), and every value handed to
+ * the shell is validated and escaped.
  */
 
 header('Content-Type: application/json; charset=utf-8');
@@ -23,6 +25,19 @@ function out($data, $code = 200) {
     exit;
 }
 function fail($msg, $code = 400) { out(['ok' => false, 'error' => $msg], $code); }
+
+// True when the request's Origin or Referer authority equals HTTP_HOST.
+function same_origin() {
+    $host = strtolower($_SERVER['HTTP_HOST'] ?? '');
+    if ($host === '') return false;
+    foreach ([ $_SERVER['HTTP_ORIGIN'] ?? '', $_SERVER['HTTP_REFERER'] ?? '' ] as $u) {
+        if ($u === '') continue;
+        $p = parse_url($u);
+        $auth = strtolower(($p['host'] ?? '') . (isset($p['port']) ? ':' . $p['port'] : ''));
+        if ($auth !== '') return $auth === $host;
+    }
+    return false; // neither Origin nor Referer: reject mutating requests
+}
 
 // Run the ctl script and capture [exitcode, output].
 function ctl($args, $timeout = 60) {
@@ -92,8 +107,9 @@ function write_conf($site, $port) {
 $action = $_GET['action'] ?? $_POST['action'] ?? '';
 $is_mutating = $_SERVER['REQUEST_METHOD'] === 'POST'
     && ($_SERVER['HTTP_X_REQUESTED_WITH'] ?? '') === 'XMLHttpRequest';
-if (in_array($action, ['save', 'start', 'stop', 'restart'], true) && !$is_mutating) {
-    fail('mutating actions require an authenticated POST request', 403);
+if (in_array($action, ['save', 'start', 'stop', 'restart'], true)
+    && (!$is_mutating || !same_origin())) {
+    fail('mutating actions require a same-origin POST request', 403);
 }
 
 switch ($action) {

@@ -47,9 +47,11 @@
         .toggleClass('run', d.running).toggleClass('down', !d.running)
         .text(d.running ? 'Running (' + d.detail + ')'
                         : (d.configured ? 'Stopped' : 'Not configured — set a site folder below'));
-      $('#ws-url').html(d.running && d.url
-        ? 'Your site: <a href="' + d.url + '" target="_blank">' + d.url + '</a>'
-        : '');
+      $('#ws-url').empty();
+      if (d.running && d.url) {
+        $('#ws-url').append('Your site: ',
+          $('<a>', { href: d.url, target: '_blank', text: d.url }));
+      }
       $('#ws-site').val(d.site); $('#ws-port').val(d.port);
     }).fail(function () { msg('cannot reach the app API', true); });
   }

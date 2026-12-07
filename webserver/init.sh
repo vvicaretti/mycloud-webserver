@@ -3,7 +3,7 @@
 # Called by OS5 after each reboot and when the app is enabled.
 # The installer passes the app path as first argument; fall back to our own dir.
 
-if [ -n "$1" ] && [ -d "$1" ]; then
+if [ -n "$1" ] && [ -x "$1/start.sh" ]; then
     APP_DIR="$1"
 else
     APP_DIR="$(dirname "$(readlink -f "$0")")"
@@ -18,10 +18,18 @@ ln -sf "$APP_DIR/stop.sh"  /usr/sbin/webserver-stop
 # Settings page: CenterType=1 apps are served by the dashboard from
 # /var/www/apps/<name> (Apache DocumentRoot is /var/www). The firmware does
 # not create this link; the app must publish it here on every boot.
+# Published by explicit allowlist so stray files in web/ never go live.
 WEB_DIR="/var/www/apps/webserver"
-mkdir -p "$WEB_DIR"
-ln -sf "$APP_DIR"/web/* "$WEB_DIR/"
-ln -sf "$APP_DIR/webserver.png" "$WEB_DIR/webserver.png"
+if ! mkdir -p "$WEB_DIR"; then
+    logger -t webserver "cannot create $WEB_DIR; settings page will not be published"
+elif [ ! -d "$APP_DIR/web" ]; then
+    logger -t webserver "$APP_DIR/web missing; settings page will not be published"
+else
+    ln -sf "$APP_DIR/web/index.php" \
+           "$APP_DIR/web/api.php" \
+           "$APP_DIR/web/desc.xml" \
+           "$APP_DIR/webserver.png" "$WEB_DIR/"
+fi
 
 # Recreate default config if it went missing
 if [ ! -f "$APP_DIR/var/webserver.conf" ]; then
