@@ -1,11 +1,40 @@
 #!/bin/sh
-# init.sh $INST_PATH
-# Called by OS5 after each reboot before start.sh.
+# init.sh $APP_PATH
+# Called by OS5 after each reboot and when the app is enabled.
+# The installer passes the app path as first argument; fall back to our own dir.
 
-INST_PATH="$1"
+if [ -n "$1" ] && [ -d "$1" ]; then
+    APP_DIR="$1"
+else
+    APP_DIR="$(dirname "$(readlink -f "$0")")"
+fi
 
-# Make helper scripts reachable from PATH
-ln -sf "$INST_PATH/start.sh" /usr/sbin/webserver-start
-ln -sf "$INST_PATH/stop.sh"  /usr/sbin/webserver-stop
+chmod +x "$APP_DIR"/*.sh "$APP_DIR"/bin/* 2>/dev/null
+
+# Helper scripts reachable from PATH
+ln -sf "$APP_DIR/start.sh" /usr/sbin/webserver-start
+ln -sf "$APP_DIR/stop.sh"  /usr/sbin/webserver-stop
+
+# Settings page: CenterType=1 apps are served by the dashboard from
+# /var/www/apps/<name> (Apache DocumentRoot is /var/www). The firmware does
+# not create this link; the app must publish it here on every boot.
+WEB_DIR="/var/www/apps/webserver"
+mkdir -p "$WEB_DIR"
+ln -sf "$APP_DIR"/web/* "$WEB_DIR/"
+ln -sf "$APP_DIR/webserver.png" "$WEB_DIR/webserver.png"
+
+# Recreate default config if it went missing
+if [ ! -f "$APP_DIR/var/webserver.conf" ]; then
+    mkdir -p "$APP_DIR/var"
+    cat > "$APP_DIR/var/webserver.conf" <<'EOF'
+# webserver.conf — sourced by start.sh
+# Directory that holds the static website. Must be an absolute path on the NAS,
+# e.g. /mnt/HD/HD_a2/<ShareName>/<folder>. Set it in the dashboard settings page.
+SITE_ROOT=
+# Port to listen on.
+LISTEN_PORT=8080
+EOF
+    chmod 644 "$APP_DIR/var/webserver.conf"
+fi
 
 exit 0

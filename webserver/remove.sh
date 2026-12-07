@@ -9,6 +9,7 @@ INST_PATH="${1:-/mnt/HD/HD_a2/Nas_Prog/webserver}"
 
 # Remove symlinks created by init.sh
 rm -f /usr/sbin/webserver-start /usr/sbin/webserver-stop
+rm -rf /var/www/apps/webserver
 
 # NOTE: we deliberately do NOT delete the site directory —
 # the website content must survive app removal.
