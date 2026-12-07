@@ -2,6 +2,7 @@
 # build.sh — package webserver/ into a .bin installable on WD My Cloud OS5
 #
 # Prerequisites: Docker (runs the x86_64 packer under emulation on Apple Silicon)
+#                network access (fetches Caddy and mksapkg-OS5, checksum-pinned)
 # Usage:         ./build.sh
 # Output:        WDMyCloudEX2100_webserver_<version>.bin
 # Install via:   WD dashboard → Apps → "Install an app manually"
@@ -18,6 +19,28 @@ if [ ! -x mksapkg-OS5 ]; then
     echo "62340b1d0eb0433fffa7ceb1a5b6d4886e69b93e6e60297b2f984f5f3557e67a  mksapkg-OS5" | shasum -a 256 -c -
     chmod +x mksapkg-OS5
 fi
+
+# Fetch the pinned Caddy binary (linux/armv7) unless a checksum-matching copy
+# is already cached. Upstream publishes a signed checksums file; we verify
+# the tarball against it before extracting.
+CADDY_VERSION="2.11.9"
+CADDY_TGZ="caddy_${CADDY_VERSION}_linux_armv7.tar.gz"
+CACHE_DIR=".cache"
+mkdir -p "$CACHE_DIR"
+if [ ! -f "$CACHE_DIR/$CADDY_TGZ" ]; then
+    echo "Fetching Caddy ${CADDY_VERSION} (linux/armv7) ..."
+    curl -fsSL -o "$CACHE_DIR/$CADDY_TGZ" \
+      "https://github.com/caddyserver/caddy/releases/download/v${CADDY_VERSION}/${CADDY_TGZ}"
+fi
+CADDY_EXPECTED="$(curl -fsSL \
+  "https://github.com/caddyserver/caddy/releases/download/v${CADDY_VERSION}/caddy_${CADDY_VERSION}_checksums.txt" \
+  | awk -v t="$CADDY_TGZ" '$2 == t {print $1}')"
+[ -n "$CADDY_EXPECTED" ] || { echo "ERROR: no upstream checksum for $CADDY_TGZ" >&2; exit 1; }
+echo "${CADDY_EXPECTED}  ${CACHE_DIR}/$CADDY_TGZ" | shasum -a 256 -c - \
+  || { rm -f "$CACHE_DIR/$CADDY_TGZ"; echo "ERROR: Caddy checksum mismatch; deleted cache" >&2; exit 1; }
+tar -xzf "$CACHE_DIR/$CADDY_TGZ" -C "$CACHE_DIR" caddy
+mv -f "$CACHE_DIR/caddy" webserver/bin/caddy
+chmod +x webserver/bin/caddy
 
 VERSION="$(awk '/^Version:/{print $NF}' webserver/apkg.rc)"
 OUT="WDMyCloudEX2100_webserver_${VERSION}.bin"

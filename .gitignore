@@ -5,6 +5,13 @@
 # third-party packer binary (fetched by build.sh)
 mksapkg-OS5
 
+# caddy binary + tarball cache (fetched, checksum-pinned, by build.sh)
+webserver/bin/caddy
+.cache/
+
+# keep the bin/ dir in git without the binary
+!webserver/bin/.gitkeep
+
 # generated package metadata
 webserver/apkg.xml
 webserver/apkg.sign
